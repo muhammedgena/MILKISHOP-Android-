@@ -1,0 +1,37 @@
+name: Publish MILKISHOP APK Release
+
+on:
+  workflow_run:
+    workflows: ["Build MILKISHOP Release APK"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download signed APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MILKISHOP-Release-APK-v1.4
+          path: release-assets
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Publish permanent GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: milkishop-build-${{ github.event.workflow_run.id }}
+          name: MILKISHOP Android APK - Build ${{ github.event.workflow_run.run_number }}
+          body: |
+            Signed MILKISHOP Android APK.
+            Built from main branch and APK signature verified.
+            Source workflow run: ${{ github.event.workflow_run.html_url }}
+          files: release-assets/*.apk
+          draft: false
+          prerelease: false
